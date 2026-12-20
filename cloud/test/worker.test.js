@@ -28,6 +28,8 @@ async function setup(t, overrides = {}) {
             "openrouter.js",
             "team.js",
             "request-body.js",
+            "resources.js",
+            "inference.js",
           ].map((path) => ({
             path,
             type: "ESModule",
@@ -72,6 +74,9 @@ test("owner only, no implicit inventory or deposits", async (t) => {
   await call({ action: "pause" }, viewer, 403);
   await seed();
   assert.equal((await call()).treasury.cash, 0);
+  const budget = (await call()).ai_resources;
+  assert.equal(budget.limit, 9000);
+  assert.equal(budget.remaining, 9000);
 });
 test("inventory is additive only by explicit owner action", async (t) => {
   const { post, call } = await setup(t);

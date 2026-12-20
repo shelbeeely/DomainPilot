@@ -1,4 +1,6 @@
 import { BodyTooLarge, readBoundedJSON } from "./request-body.js";
+import { researchBinding } from "./inference.js";
+import { resourceMigration, resourceState } from "./resources.js";
 import { DurableObject } from "cloudflare:workers";
 import * as team from "./team.js";
 import { enabled as routerEnabled, modelFor } from "./openrouter.js";
@@ -138,6 +140,8 @@ export class Portfolio extends DurableObject {
       ctx.storage.transactionSync(() =>
         this.db.exec(team.teamMigration).toArray(),
       );
+    if (this.one("SELECT id FROM version").id === 2)
+      ctx.storage.transactionSync(() => this.db.exec(resourceMigration).toArray());
   }
   rows(query, ...values) {
     return this.db.exec(query, ...values).toArray();
@@ -212,6 +216,7 @@ export class Portfolio extends DurableObject {
       inventory: read("inventory", "name"),
       stops: Object.fromEntries(read("stops").map((r) => [r.key, r.stopped])),
       treasury: this.treasury(),
+      ai_resources: resourceState(this),
       journal: read("journal"),
       tasks: read("tasks"),
       evidence: read("evidence"),
@@ -235,7 +240,7 @@ export class Portfolio extends DurableObject {
         })(),
         zones: !!this.env.CF_ZONE_READ,
         analytics: !!this.env.CF_ANALYTICS_READ,
-        ai: !!this.env.AI && this.env.ENABLE_AI === "on",
+        ai: !!this.env.AI && this.env.ENABLE_AI === "on" && this.env.AI_FREE_CONFIRMED === "yes",
         auto: this.env.AUTO_RUN === "on",
       },
     };
@@ -342,7 +347,11 @@ export class Portfolio extends DurableObject {
               "Confirm one review with evidence",
             );
             this.limit("ai", 3, 86400);
-            external = await analyze(this.env.AI, t, roles[t.agent], evidence);
+            external = await analyze(
+              researchBinding(this, this.ctx.storage, this.env, {
+                id: crypto.randomUUID(), domain: name, role: t.agent,
+              }), t, roles[t.agent], evidence,
+            );
           }
         }
       }

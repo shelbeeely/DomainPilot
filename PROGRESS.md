@@ -69,3 +69,13 @@ Verification commands are in [Cloudflare setup](CLOUDFLARE.md). The Worker tests
 - [ ] Live OpenRouter key, model and quota verification
 - [ ] Autonomous source discovery and follow-up, independent tool permissions beyond inference, richer memory and failure recovery
 - [ ] Live Cloudflare deployment and owner access verification
+
+## Free-first infrastructure and Agents SDK
+
+- [ ] Cloudflare Agents SDK and Pi runtime migration ([design](AGENTS_SDK_MIGRATION.md))
+- [ ] Neuron ledger implemented with schema v3 and dashboard API summary; five tests in `cloud/test/resources.test.js` pending execution
+- [ ] Connect all Workers AI calls to shared reservations and trusted usage reconciliation
+- [ ] Account-wide usage verification, external usage allowance and billing activation gates
+- [ ] Model benchmark, Clef adapter, resource-aware scheduler and quota dashboard
+
+- [ ] Guarded Workers AI research and text-only Clef Flash/2 evidence adapter implemented; four tests in `cloud/test/inference.test.js` pending CI. Clef not yet exposed to agent jobs. Requires explicit free-plan confirmation; no account-wide enforcement.
