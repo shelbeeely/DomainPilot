@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="description"
+      content="Compare solid sRGB text and background colors in a batch, entirely on your device."
+    />
+    <title>Theme contrast proof</title>
+    <style>
+      body {
+        background: #f4f1e8;
+        color: #242421;
+        font: 17px/1.55 system-ui;
+        margin: 7vh auto;
+        width: min(92%, 850px);
+      }
+      h1 {
+        font: bold clamp(36px, 7vw, 70px)/1 Georgia;
+        letter-spacing: -0.045em;
+        margin: 20px 0;
+      }
+      textarea,
+      button {
+        box-sizing: border-box;
+        border: 1px solid;
+        border-radius: 6px;
+        padding: 14px;
+        font: inherit;
+      }
+      textarea {
+        display: block;
+        margin: 8px 0;
+        width: 100%;
+        font: 15px/1.7 monospace;
+      }
+      button {
+        background: #233a30;
+        color: white;
+        cursor: pointer;
+      }
+      article {
+        border-top: 1px solid #aaa;
+        padding: 14px 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      strong {
+        margin-left: auto;
+      }
+      span {
+        padding: 10px 18px;
+        font-size: 22px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>LOCAL PROTOTYPE / 01</small>
+      <h1>Theme contrast proof</h1>
+      <p>
+        Check solid text against solid backgrounds. Each line needs a token name
+        and two six-digit hex colors. Your pairs stay on this device.
+      </p>
+      <label for="pairs">Name · text · background</label>
+      <textarea id="pairs" rows="5" maxlength="10000" spellcheck="false">
+body #202423 #F6F6EF
+caption #8A8980 #F6F6EF
+action #FFFFFF #194734</textarea>
+      <button id="check">Check pairs</button>
+      <p>
+        WCAG 2.2 AA for normal text requires at least 4.5∶1. Decisions use
+        unrounded ratios. Transparency, gradients and overall accessibility
+        require separate review.
+      </p>
+      <section aria-live="polite" id="results"></section>
+    </main>
+    <script src="check.js"></script>
+  </body>
+</html>
