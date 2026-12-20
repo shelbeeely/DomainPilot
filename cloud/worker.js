@@ -1,3 +1,4 @@
+import { BodyTooLarge, readBoundedJSON } from "./request-body.js";
 import { DurableObject } from "cloudflare:workers";
 import * as team from "./team.js";
 import { enabled as routerEnabled, modelFor } from "./openrouter.js";
@@ -90,13 +91,13 @@ async function route(request, env) {
     return fail(403, "Cross-origin request");
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return fail(415, "JSON required");
-  if (!(Number(request.headers.get("content-length") ?? Infinity) <= 1048576))
-    return fail(413, "Send a bounded JSON body up to 1 MiB");
   let c;
   try {
-    c = await request.json();
+    c = await readBoundedJSON(request);
     check(c && typeof c.action === "string" && c.action.length <= 24);
-  } catch {
+  } catch (error) {
+    if (error instanceof BodyTooLarge)
+      return fail(413, "Send a bounded JSON body up to 1 MiB");
     return fail(400, "Invalid command");
   }
   const answer = await book.submit(c);
