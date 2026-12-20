@@ -56,3 +56,14 @@ Checked items describe implemented code and local verification. Account activati
 **Out of scope by owner direction** — real payment connections. No payment SDK, card data, payment credentials or charge endpoint. DNS writes, registrar mutation and domain takeover remain excluded. No portfolio domain is required for the console.
 
 Verification commands are in [Cloudflare setup](CLOUDFLARE.md). The Worker tests exercise Miniflare and provider fixtures. They do not establish live account access or revenue.
+
+## Agent office and OpenRouter
+
+- [x] Manager-led plans, distinct specialists, consolidation and owner decision inbox
+- [x] Persisted mission and agent task board, scoped notes, migration from schema 1
+- [x] OpenRouter free-only adapter, bounded calls, strict output validation, provider-cost stop
+- [x] Role/domain pause, cancellation, reclaim, and optional hourly team processing
+- [x] Local runtime tests using intercepted OpenRouter responses
+- [ ] Live OpenRouter key, model and quota verification
+- [ ] Autonomous source discovery and follow-up, independent tool permissions beyond inference, richer memory and failure recovery
+- [ ] Live Cloudflare deployment and owner access verification

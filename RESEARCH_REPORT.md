@@ -49,3 +49,7 @@ Use separate [secrets](https://developers.cloudflare.com/workers/configuration/s
 ### Public repository research • 2026-12-19
 
 [GitHub repository search](https://docs.github.com/en/rest/search/search#search-repositories) supports public metadata lookup. Only send a deliberately entered public query to the fixed endpoint. Store at most five metadata records, label descriptions as untrusted and never fetch or run code. Stars are a visibility indicator, not a sales estimate. Provider throttling and incomplete results can prevent an assessment.
+
+## Agent office and OpenRouter • 2026-12-19
+
+[Don't Be Michael](https://github.com/agentvivekkumar/dontbemichael) describes a local office with a manager routing requests, per-role memory, access boundaries, a task board and a decision inbox. Adapt the workflow rather than importing desktop processes. [OpenRouter chat completions](https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion) supports bearer authentication, model selection, output limits, chat messages and usage reporting. [Free models](https://openrouter.ai/collections/free-models) have provider and account rate limits. Use a dedicated key with a provider-side spending limit and free-only model selection. Model inventory and structured-output support vary. Require valid JSON locally, reject malformed plans, and never interpret model text as authority. Provider privacy terms and model availability must be checked by the owner before activation.

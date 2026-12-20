@@ -4,6 +4,8 @@ Cloudflare-hostable domain portfolio workbench with read-only discovery, researc
 
 **[Progress checklist](PROGRESS.md) · [Cloudflare setup](CLOUDFLARE.md) · [Research](RESEARCH_REPORT.md) · [Decisions](DECISIONS.md)**
 
+[Agent office and OpenRouter setup](AGENT_OFFICE.md)
+
 ## Primary runtime
 
 Use Node 24 for development. The deployed runtime is Workers, Static Assets and a SQLite Durable Object. No additional server is needed.
