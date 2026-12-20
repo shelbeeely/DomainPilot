@@ -18,6 +18,7 @@
   "vars": {
     "AUTO_RUN": "off",
     "ENABLE_AI": "off",
+    "AI_FREE_CONFIRMED": "no",
     "ENABLE_OPENROUTER": "off",
     "OPENROUTER_MODEL": "openrouter/free",
     "TEAM_AUTO": "off",
