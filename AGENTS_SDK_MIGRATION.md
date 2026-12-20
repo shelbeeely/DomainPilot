@@ -26,3 +26,7 @@ Use general-purpose tool-capable generative models for research, code, copy and 
 - https://openrouter.ai/cloudflare/clef-2
 
 This document records the migration design, not a completed SDK integration.
+
+## Inference gateway implementation
+
+`cloud/inference.js` reserves the documented full context window before native AI calls. Legacy research uses this gateway. Clef Flash/2 binary evidence relevance is implemented as an internal advisory function, not yet wired into missions. Unknown usage retains the estimated charge; failed calls retain unresolved reservations. `ENABLE_AI=on` and `AI_FREE_CONFIRMED=yes` are required after independently verifying account plan, no paid billing routes and external usage. These flags are an operator attestation, not proof of account entitlement. No AI binding or live deployment is activated by this change. Sources: https://developers.cloudflare.com/workers-ai/platform/pricing/ and https://developers.cloudflare.com/workers-ai/concepts/decision-models/ .
