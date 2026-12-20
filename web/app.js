@@ -15,6 +15,7 @@ const tabs = [
   "Treasury",
   "Controls",
   "Audit",
+  "Studio",
 ];
 const button = (label, action, id = "", css = "") =>
   `<button class="${css}" data-act="${action}" data-id="${escapeHTML(id)}">${escapeHTML(label)}</button>`;
@@ -63,6 +64,11 @@ function report(error) {
 }
 async function refresh() {
   data = await api();
+  document.querySelector("header small").textContent = data.features
+    ? "CLOUDFLARE · PAYMENTS OFF"
+    : "PAPER MODE";
+  if (data.features && !data.domains.length && tab === "Portfolio")
+    tab = "Inventory";
   $("login").hidden = true;
   $("workspace").hidden = $("logout").hidden = false;
   render();
@@ -102,6 +108,7 @@ function portfolio() {
         return `<article><div class="row"><div><small>${d.status.toUpperCase()} · ${d.approved ? "ACCEPTED IN PAPER" : "HYPOTHESIS"}</small><h2>${n}</h2></div><div>${d.due || "Date unknown"} · ${money(d.cost)}</div></div>
  <strong>${escapeHTML(d.idea)}</strong><p>${escapeHTML(d.model)} · ${escapeHTML(d.test)}</p>
  <p>Paper receipts ${money(receipts)} · Costs ${money(costs)} · Net ${money(receipts - costs)}</p>
+ ${traffic(d)}
  <div class="row">${button("Export", "export", n)}${d.status === "reclaimed" ? "" : button(d.status === "active" ? "Pause" : "Resume", "pause", n) + (!d.approved ? button("Accept strategy", "approve", n) : "") + button("Reclaim", "reclaim", n, "warn")}</div>
  ${d.status === "reclaimed" ? "" : "<details><summary>Record renewal</summary>" + form("renewal", field("Next charge", "due", "date") + numeric("All-in USD cents", "cents") + field("Evidence reference", "ref"), "Save", n) + "</details>"}</article>`;
       })
@@ -113,7 +120,17 @@ function inventory() {
     [...data.domains, ...data.inventory].map((r) => r.name),
   );
   return (
-    "<p>Import local response files. No provider connection. Review unmatched zones before adding them.</p>" +
+    (data.features
+      ? "<p>Zone discovery is read-only. Confirm domain ownership before adding an asset. No DNS records are changed.</p>" +
+        (data.features.zones
+          ? button("Refresh Cloudflare zones", "sync")
+          : "<p>Zone read token not configured. Import response files below.</p>") +
+        form(
+          "seed",
+          field("Private portfolio · JSON", "file", "file", 'accept=".json"'),
+          "Import portfolio",
+        )
+      : "<p>Offline inventory files only.</p>") +
     ["cloudflare", "namecheap"]
       .map((source) =>
         form(
@@ -141,7 +158,25 @@ function inventory() {
 function research() {
   const agents = select("key", "Assigned role", Object.keys(data.roles));
   return (
-    "<p>Local evidence only · One lookup per task · 24-hour deadline</p>" +
+    (data.features
+      ? "<p>Review collected evidence · 24-hour tasks · Hourly processing " +
+        (data.features.auto ? "on" : "off") +
+        "</p><details><summary>Collect a documentation excerpt</summary><p>" +
+        escapeHTML(data.sources.join(", ")) +
+        "</p>" +
+        form(
+          "retrieve",
+          domain() + field("Approved HTTPS page", "url", "url"),
+          "Retrieve",
+        ) +
+        "</details><details><summary>Search public GitHub projects</summary><p>Only the query is sent to GitHub. Keep private information out.</p>" +
+        form(
+          "repositories",
+          domain() + field("Public query", "text"),
+          "Collect results",
+        ) +
+        "</details>"
+      : "<p>Local evidence only · One lookup per task · 24-hour deadline</p>") +
     form(
       "assign",
       domain() +
@@ -155,7 +190,7 @@ function research() {
         (
           t,
         ) => `<article><small>#${t.id} · ${escapeHTML(t.domain)} · ${t.state}${t.parent ? " · From #" + t.parent : ""}</small><h2>${escapeHTML(t.question)}</h2><p>${escapeHTML(t.agent)}</p>
- ${t.state === "queued" ? button("Run local search", "run", t.id) : t.report ? "<pre>" + escapeHTML(JSON.stringify(JSON.parse(t.report), null, 2)) + "</pre>" + form("delegate", agents + field("Follow-up question", "text"), "Delegate", t.id) : ""}</article>`,
+ ${t.state === "queued" ? button("Run local search", "run", t.id) : t.report ? (data.features && !data.tasks.some((x) => x.parent === t.id) ? button("Request team review", "reviewTeam", t.id) : "") + (data.features?.ai && !JSON.parse(t.report).analysis ? button("Review with Workers AI", "analyze", t.id) : "") + "<pre>" + escapeHTML(JSON.stringify(JSON.parse(t.report), null, 2)) + "</pre>" + form("delegate", agents + field("Follow-up question", "text"), "Delegate", t.id) : ""}</article>`,
       )
       .join("") +
     "<details><summary>Add a source</summary>" +
@@ -229,6 +264,7 @@ function controls() {
 }
 function render() {
   $("tabs").innerHTML = tabs
+    .filter((t) => t !== "Studio" || data.features)
     .map((t) => button(t, "tab", t, t === tab ? "current" : ""))
     .join("");
   $("view").innerHTML =
@@ -247,6 +283,7 @@ function render() {
               `<article><small>${escapeHTML(a.at)} UTC · ${escapeHTML(a.actor)}</small><h2>${escapeHTML(a.action)}</h2>${escapeHTML(a.detail)}</article>`,
           )
           .join(""),
+      studio,
     ][tabs.indexOf(tab)]();
   if ($("filter"))
     $("filter").oninput = (e) => {
@@ -265,6 +302,10 @@ async function send(c) {
   if (
     [
       "reclaim",
+      "seed",
+      "analyze",
+      "repositories",
+      "strategy",
       "adopt",
       "approve",
       "expense",
@@ -275,13 +316,17 @@ async function send(c) {
   ) {
     if (
       !confirm(
-        c.action === "reclaim"
-          ? "Freeze " + c.domain + " permanently and download its snapshot?"
-          : "Confirm paper action · " +
-              c.action +
-              " · " +
-              c.domain +
-              (c.cents ? " · " + money(c.cents) : ""),
+        c.action === "repositories"
+          ? "Send this public query to GitHub? " + c.text
+          : c.action === "analyze"
+            ? "Send matched excerpts to Workers AI for one metered review?"
+            : c.action === "reclaim"
+              ? "Freeze " + c.domain + " permanently and download its snapshot?"
+              : "Confirm paper action · " +
+                c.action +
+                " · " +
+                (c.domain || "portfolio") +
+                (c.cents ? " · " + money(c.cents) : ""),
       )
     )
       return;
@@ -298,7 +343,9 @@ async function send(c) {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   await refresh();
-  $("notice").textContent = result?.decision || "Saved locally";
+  $("notice").textContent =
+    result?.decision ||
+    (data.features ? "Saved in Cloudflare workspace" : "Saved locally");
 }
 $("workspace").onclick = (e) => {
   const { act, id } = e.target.dataset;
@@ -313,7 +360,15 @@ $("workspace").onclick = (e) => {
   if (act === "stop") c = { action: act, key: id, stopped: !data.stops[id] };
   if (act === "pause")
     c.stopped = data.domains.find((d) => d.name === id).status === "active";
-  if (act === "run") {
+  if (act === "sync") c = { action: act };
+  if (act === "download") return downloadDraft(id);
+  if (act === "rollback")
+    c = {
+      action: act,
+      domain: data.experiments.find((x) => x.id === Number(id)).domain,
+      task: Number(id),
+    };
+  if (act === "run" || act === "analyze" || act === "reviewTeam") {
     c.task = Number(id);
     c.domain = data.tasks.find((t) => t.id === c.task).domain;
   }
@@ -325,6 +380,24 @@ $("workspace").onsubmit = async (e) => {
   const c = { action: act, ...Object.fromEntries(new FormData(e.target)) };
   try {
     if (act === "renewal") c.domain = id;
+    if (act === "strategy") {
+      c.ratings = {};
+      for (const f of data.factors) {
+        c.ratings[f] = Number(c[f]);
+        delete c[f];
+      }
+    }
+    if (act === "close") {
+      c.task = Number(id);
+      c.domain = data.experiments.find((x) => x.id === c.task).domain;
+      for (const arm of ["control", "variant"]) {
+        c[arm] = {};
+        for (const metric of metrics) {
+          c[arm][metric] = Number(c[arm + metric]);
+          delete c[arm + metric];
+        }
+      }
+    }
     if (act === "delegate") {
       c.action = "assign";
       c.task = Number(id);
@@ -342,3 +415,131 @@ $("workspace").onsubmit = async (e) => {
     report(error);
   }
 };
+
+function traffic(d) {
+  if (!data.features) return "";
+  const r = data.traffic.find((x) => x.domain === d.name);
+  return (
+    (r
+      ? "<p>Estimated edge requests · " +
+        r.requests +
+        " in 24 hours ending " +
+        escapeHTML(r.end) +
+        "</p>"
+      : "") +
+    (data.features.analytics && d.status === "active"
+      ? button("Read traffic", "traffic", d.name)
+      : "")
+  );
+}
+const metrics = ["sessions", "conversions", "received", "refunds", "cost"];
+function studio() {
+  return (
+    "<p>Evaluate a business, approve it in Portfolio, then create a private preview. All experiment figures are synthetic USD cents.</p>" +
+    "<details><summary>Evaluate a strategy</summary><p>Rate each factor from 1 to 5. Higher is better. Saving replaces the proposal and clears previous approval and draft.</p>" +
+    form(
+      "strategy",
+      domain() +
+        field("Proposed use", "idea") +
+        field("Business model", "model") +
+        field("Validation test", "text") +
+        data.factors.map((f) => select(f, f, [1, 2, 3, 4, 5])).join(""),
+      "Save assessment",
+    ) +
+    "</details>" +
+    data.strategies
+      .map(
+        (s) =>
+          "<article>" +
+          escapeHTML(s.domain) +
+          " · " +
+          escapeHTML(s.idea) +
+          " · " +
+          s.score.toFixed(1) +
+          "/100</article>",
+      )
+      .join("") +
+    "<details><summary>Build an offline page</summary><p>Enter one line per entry for directories. Tool descriptions are previews only.</p>" +
+    form(
+      "draft",
+      domain() +
+        select("kind", "Format", ["guide", "directory", "tool"]) +
+        field("Title", "idea") +
+        '<label>Original content<textarea name="text" required maxlength="2000"></textarea></label>',
+      "Generate draft",
+    ) +
+    "</details>" +
+    data.drafts
+      .map(
+        (d) =>
+          "<article>" +
+          escapeHTML(d.domain) +
+          " · " +
+          escapeHTML(d.headline) +
+          " " +
+          button("Download HTML", "download", d.domain) +
+          "</article>",
+      )
+      .join("") +
+    "<details><summary>Start a simulated experiment</summary>" +
+    form(
+      "experiment",
+      domain() +
+        field("Hypothesis", "text") +
+        numeric("Cost ceiling ¢", "cents"),
+      "Create",
+    ) +
+    "</details>" +
+    data.experiments
+      .map(
+        (x) =>
+          "<article><small>" +
+          escapeHTML(x.domain) +
+          " · " +
+          escapeHTML(x.state) +
+          "</small><h2>" +
+          escapeHTML(x.hypothesis) +
+          "</h2><p>Budget " +
+          money(x.budget) +
+          "</p>" +
+          (x.state === "active"
+            ? form(
+                "close",
+                ["control", "variant"]
+                  .map(
+                    (arm) =>
+                      "<fieldset><legend>" +
+                      arm +
+                      "</legend>" +
+                      metrics
+                        .map((m) =>
+                          field(m, arm + m, "number", 'min="0" step="1"'),
+                        )
+                        .join("") +
+                      "</fieldset>",
+                  )
+                  .join(""),
+                "Close and compare",
+                x.id,
+              ) + button("Stop experiment", "rollback", x.id)
+            : "<pre>" + escapeHTML(x.report) + "</pre>") +
+          "</article>",
+      )
+      .join("")
+  );
+}
+function downloadDraft(name) {
+  const d = data.drafts.find((d) => d.domain === name);
+  const title = escapeHTML(d.headline),
+    lines = d.description.split("\n").map(escapeHTML);
+  const content =
+    d.kind === "directory"
+      ? "<ul>" + lines.map((x) => "<li>" + x + "</li>").join("") + "</ul>"
+      : lines.map((x) => "<p>" + x + "</p>").join("");
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title}</title><style>body{margin:8vh auto;width:min(90%,740px);font:18px/1.6 system-ui;color:#163c34;background:#f4f5ed}h1{font: bold 2.5em/1.1 Georgia}li{padding:1em;border-bottom:1px solid}</style></head><body><main><small>PRIVATE DRAFT · ${escapeHTML(d.kind)}</small><h1>${title}</h1>${content}</main></body></html>`;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  link.download = name + "-draft.html";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}

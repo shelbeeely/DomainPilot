@@ -1,5 +1,7 @@
 # Monetization and experiments
 
+> The following describes the original offline reference and initial plan. See [Cloudflare runtime](CLOUDFLARE.md) and the [progress checklist](PROGRESS.md) for current behavior and limitations.
+
 All methods are disabled. Future domain-method records should track proposed, eligibility checked, owner approved, active, paused and retired states with effective policy versions. A proposed model in the dashboard grants no permission. Keep paid features, productized services, digital downloads, subscriptions, directory listings, sponsorships, consent-based referrals and leasing inquiries separate.
 
 Ad adapters must report placement eligibility, application status, invalid traffic alerts and earnings. No placements on software surfaces. Affiliate adapters must enforce accepted programs, current allowed link formats, conspicuous disclosures, product data freshness and reversals. No invented reviews or testing. See RESEARCH_REPORT.md for the distinction between Amazon application and API access.

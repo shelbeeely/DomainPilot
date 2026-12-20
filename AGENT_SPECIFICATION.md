@@ -1,5 +1,7 @@
 # Agent responsibilities
 
+> The following describes the original offline reference and initial plan. See [Cloudflare runtime](CLOUDFLARE.md) and the [progress checklist](PROGRESS.md) for current behavior and limitations.
+
 The authoritative role registry is pilot/research.py. All thirteen role profiles share the local lookup protocol. Each has a distinct review question and its own task record. The current executor is deterministic. No autonomous language model or paid service runs.
 
 | Lead | Review output |

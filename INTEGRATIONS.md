@@ -1,5 +1,7 @@
 # Integration boundaries
 
+> The following describes the original offline reference and initial plan. See [Cloudflare runtime](CLOUDFLARE.md) and the [progress checklist](PROGRESS.md) for current behavior and limitations.
+
 ## Offline inventory today
 
 Load an array of complete Cloudflare List Zones responses in ascending page order via Inventory. See fixtures/cloudflare.json. Include result_info with page, count, total_count and total_pages. Names are normalized to lowercase ASCII and an optional trailing dot is removed. Use punycode for internationalized names. Inconsistent pages and repeated zone names reject the import atomically. Only name and status persist. No API token belongs in this file.

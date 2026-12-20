@@ -1,5 +1,7 @@
 # Architecture
 
+> The following describes the original offline reference and initial plan. See [Cloudflare runtime](CLOUDFLARE.md) and the [progress checklist](PROGRESS.md) for current behavior and limitations.
+
 The browser keeps a bearer key in memory. FastAPI serves static assets and two same-origin endpoints. GET /api/state returns the full local read model including 100 recent audit rows. POST /api/command accepts the discriminating action and fields defined in pilot/app.py. Owner commands run in one SQLite BEGIN IMMEDIATE transaction with foreign keys. Invalid business commands roll back before a separate denial audit. HTTP validation and authentication failures are outside the command journal.
 
 | Module | Responsibility | Boundary |

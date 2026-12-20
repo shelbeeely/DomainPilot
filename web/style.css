@@ -193,4 +193,20 @@ hr {
   }
 }
 
-[hidden] { display: none !important; }
+[hidden] {
+  display: none !important;
+}
+fieldset {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+}
+fieldset label {
+  margin: 6px 0;
+}
+form[data-act="strategy"] label {
+  flex: 1 1 175px;
+}
+form[data-act="draft"] label:last-of-type {
+  flex-basis: 100%;
+}

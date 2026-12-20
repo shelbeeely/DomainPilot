@@ -1,5 +1,7 @@
 # Security and financial policy
 
+> The following describes the original offline reference and initial plan. See [Cloudflare runtime](CLOUDFLARE.md) and the [progress checklist](PROGRESS.md) for current behavior and limitations.
+
 Only paper entries exist. USD integer cents only. Initial balance zero. The $50 target creates no posting. Debit cash and credit capital for simulated contributions, credit settled for simulated receipts. Debit category and credit cash for expenses. References are unique. There is no forecast-to-cash path, debt, crypto or funding API.
 
 Reserve the next known renewal for every asset, including paused and reclaimed ones. Missing quotes, dates due today or earlier and unmatched registrar inventory block discretionary spending. Owner evidence is manual and unverified. Do not assume inventory completeness. Monthly UTC caps are $50 combined for service, subscription, hosting, API, ads and other recurring costs and $50 separately for acquisitions. Each acquisition quote is capped at $25 all-in plus a separate reserve for its next renewal. Acquisition posting is disabled. Every simulated expense requires owner confirmation, including subscriptions. Controls independently stop categories and agents. Global stop permits control changes, exports and reclaim only. Registrar, live publishing and payment locks cannot be lifted by a request.

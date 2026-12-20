@@ -1,7 +1,9 @@
-# Handoff • paper-foundation
+# Development handoff
 
-Repository [shelbeeely/DomainPilot](https://github.com/shelbeeely/DomainPilot). Keep private portfolio seeds and real provider exports outside Git. Use a feature branch and run the local tests before opening a pull request.
+Primary repository [shelbeeely/DomainPilot](https://github.com/shelbeeely/DomainPilot). Start with [the checklist](PROGRESS.md), [runtime guide](CLOUDFLARE.md) and [decision history](DECISIONS.md).
 
-Read RESEARCH_REPORT.md, DECISIONS.md and SECURITY_AND_FINANCIAL_POLICIES.md first. Start with README.md. See IMPLEMENTATION_PLAN.md for remaining scope. The current build runs deterministic retrieval, no model or live integration. Do not add an environment switch to bypass paper mode.
+The primary implementation is cloud/worker.js. Authentication happens before Durable Object RPC. Queries and mutations stay inside the named Portfolio instance. Durable Object initialization uses cloud/schema.js. Add explicit forward migrations for schema changes. Provider destinations and models are in cloud/providers.js. The dashboard in web/ also supports the original offline Python backend. Keep private seeds outside Git.
 
-Verified locally with Python 3.12, 15 unit/API tests, JS syntax checks and a Chromium mobile smoke test. Starlette warns that its httpx test transport is deprecated. Migrate the harness before that compatibility layer is removed. Docker and hosted CI have not been exercised.
+Run both suites and a Worker dry run. Never infer that a passing mock test establishes account access. Do not use live DNS writes, payment connections, registrar changes or implicit deployments. No existing domain should route to the console. Update PROGRESS.md with evidence in each PR.
+
+Next priorities are authentication hardening, restore testing, scoped read-only account verification after approval and stronger source comparison. Replace deprecated httpx compatibility in the Python test harness before removal.

@@ -1,8 +1,25 @@
 # DomainPilot
 
-Local research and treasury workbench for a domain portfolio. **Paper mode only.** No provider keys, outgoing API calls, real balances, purchases, publishing, DNS changes or emails. Start with [the research report](RESEARCH_REPORT.md) and [technical decisions](DECISIONS.md).
+Cloudflare-hostable domain portfolio workbench with read-only discovery, research tasks, strategy reviews, private page drafts and a simulated treasury. **Real payments are disconnected.** The console uses a separate workers.dev endpoint. There are no DNS writes, registrar operations or public site deployments.
 
-## Run locally
+**[Progress checklist](PROGRESS.md) · [Cloudflare setup](CLOUDFLARE.md) · [Research](RESEARCH_REPORT.md) · [Decisions](DECISIONS.md)**
+
+## Primary runtime
+
+Use Node 24 for development. The deployed runtime is Workers, Static Assets and a SQLite Durable Object. No additional server is needed.
+
+```sh
+cd cloud
+npm ci
+npm test
+npm run check
+```
+
+See [Cloudflare setup](CLOUDFLARE.md) for a local key, private portfolio import, optional Cloudflare secrets and activation gates. The test workflow only builds and verifies. No real account is connected automatically.
+
+## Optional Python reference
+
+The original offline implementation remains available for comparison. It has separate storage, no live providers and fewer dashboard features.
 
 Use Python 3.12 from this directory. These commands work in Bash, including WSL.
 

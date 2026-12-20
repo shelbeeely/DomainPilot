@@ -1,5 +1,7 @@
 # Milestones
 
+> The following describes the original offline reference and initial plan. See [Cloudflare runtime](CLOUDFLARE.md) and the [progress checklist](PROGRESS.md) for current behavior and limitations.
+
 | Phase | Delivered | Exit work |
 |---|---|---|
 | 0 | Research and technical decisions | Recheck current contract terms before live use |
