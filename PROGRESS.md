@@ -10,6 +10,8 @@ Checked items describe implemented code and local verification. Account activati
 
 ## 1 · Cloudflare foundation
 
+- [ ] Streaming command body byte guard: implemented in `cloud/request-body.js`, integrated in `cloud/worker.js`; regression tests in `cloud/test/request-body.test.js` pending CI verification.
+
 - [x] Worker, Static Assets and SQLite Durable Object with transactional commands
 - [x] Owner and viewer roles, audit history, pause, global stop and JSON reclaim snapshots
 - [x] Simulated balanced journal, renewal priority, purchase caps and concurrency tests
