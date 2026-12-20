@@ -75,3 +75,5 @@ Verification commands are in [Cloudflare setup](CLOUDFLARE.md). The Worker tests
 - [ ] Connect all Workers AI calls to shared reservations and trusted usage reconciliation
 - [ ] Account-wide usage verification, external usage allowance and billing activation gates
 - [ ] Model benchmark, Clef adapter, resource-aware scheduler and quota dashboard
+
+- [ ] Guarded Workers AI research and text-only Clef Flash/2 evidence adapter implemented; four tests in `cloud/test/inference.test.js` pending CI. Clef not yet exposed to agent jobs. Requires explicit free-plan confirmation; no account-wide enforcement.
