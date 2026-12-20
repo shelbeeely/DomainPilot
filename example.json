@@ -1,0 +1,4 @@
+[
+ {"name":"studio.example","idea":"Batch contrast review","model":"Template sales","test":"Check ten color pairs against WebAIM.","url":"https://webaim.org/resources/contrastchecker/","evidence":"WebAIM provides a contrast checker for foreground and background colors."},
+ {"name":"learn.example","idea":"Debugging exercises","model":"Workbooks","test":"Check learner comprehension.","url":"https://pythontutor.com/","evidence":"Python Tutor visualizes code execution."}
+]

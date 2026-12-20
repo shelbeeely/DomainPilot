@@ -1,0 +1,8 @@
+[
+  {
+    "success": true,
+    "errors": [],
+    "result_info": {"page": 1, "count": 2, "total_pages": 1, "total_count": 2, "per_page":20},
+    "result": [{"name":"studio.example","status":"active"},{"name":"candidate.example","status":"pending"}]
+  }
+]

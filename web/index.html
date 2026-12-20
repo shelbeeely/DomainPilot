@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DomainPilot • Portfolio</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <b><span>◈</span> DomainPilot</b><small>PAYMENTS OFF</small
+      ><button id="logout" hidden>Lock</button>
+    </header>
+    <main>
+      <form id="login">
+        <h1>Open your portfolio</h1>
+        <p>Private workspace · Payments disconnected</p>
+        <label
+          >Access key<input
+            required
+            type="password"
+            autocomplete="off"
+            id="token" /></label
+        ><button>Unlock</button>
+      </form>
+      <div role="status" id="notice"></div>
+      <div id="workspace" hidden>
+        <nav id="tabs"></nav>
+        <section id="view"></section>
+      </div>
+    </main>
+  </body>
+</html>

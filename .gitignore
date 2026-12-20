@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+data/
+*.sqlite*
+*.db*
+*portfolio.json
+*export*.json
+*zones*.json
+
+node_modules/
+.wrangler/
+.dev.vars*
+.env.*
+!.env.example

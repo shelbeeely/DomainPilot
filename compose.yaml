@@ -1,0 +1,16 @@
+services:
+  pilot:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      DP_OWNER: ${DP_OWNER:?Set a random owner key}
+      DP_VIEWER: ${DP_VIEWER:-}
+      DP_SEED: /app/seed.json
+    volumes:
+      - pilot-data:/app/data
+      - ${DP_SEED:-./example.json}:/app/seed.json:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  pilot-data:

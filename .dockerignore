@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!web/
+!pilot/
+!migrations/
+!example.json
+**/__pycache__
