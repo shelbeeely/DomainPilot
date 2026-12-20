@@ -27,6 +27,7 @@ async function setup(t, overrides = {}) {
             "schema.js",
             "openrouter.js",
             "team.js",
+            "request-body.js",
             "resources.js",
             "inference.js",
           ].map((path) => ({
