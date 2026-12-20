@@ -16,6 +16,7 @@ const tabs = [
   "Controls",
   "Audit",
   "Studio",
+  "Team",
 ];
 const button = (label, action, id = "", css = "") =>
   `<button class="${css}" data-act="${action}" data-id="${escapeHTML(id)}">${escapeHTML(label)}</button>`;
@@ -264,7 +265,7 @@ function controls() {
 }
 function render() {
   $("tabs").innerHTML = tabs
-    .filter((t) => t !== "Studio" || data.features)
+    .filter((t) => !["Studio", "Team"].includes(t) || data.features)
     .map((t) => button(t, "tab", t, t === tab ? "current" : ""))
     .join("");
   $("view").innerHTML =
@@ -284,6 +285,7 @@ function render() {
           )
           .join(""),
       studio,
+      teamOffice,
     ][tabs.indexOf(tab)]();
   if ($("filter"))
     $("filter").oninput = (e) => {
@@ -302,6 +304,10 @@ async function send(c) {
   if (
     [
       "reclaim",
+      "teamStart",
+      "teamStep",
+      "teamCancel",
+      "teamDecision",
       "seed",
       "analyze",
       "repositories",
@@ -316,17 +322,25 @@ async function send(c) {
   ) {
     if (
       !confirm(
-        c.action === "repositories"
-          ? "Send this public query to GitHub? " + c.text
-          : c.action === "analyze"
-            ? "Send matched excerpts to Workers AI for one metered review?"
-            : c.action === "reclaim"
-              ? "Freeze " + c.domain + " permanently and download its snapshot?"
-              : "Confirm paper action · " +
-                c.action +
-                " · " +
-                (c.domain || "portfolio") +
-                (c.cents ? " · " + money(c.cents) : ""),
+        c.action === "teamStart"
+          ? "Allow this objective, domain strategy, selected evidence and agent notes to be sent to OpenRouter for up to six free-model calls?"
+          : c.action === "teamStep"
+            ? "Run the next OpenRouter agent with scoped context?"
+            : c.action === "teamCancel" || c.action === "teamDecision"
+              ? "Record your decision? No external action will execute."
+              : c.action === "repositories"
+                ? "Send this public query to GitHub? " + c.text
+                : c.action === "analyze"
+                  ? "Send matched excerpts to Workers AI for one metered review?"
+                  : c.action === "reclaim"
+                    ? "Freeze " +
+                      c.domain +
+                      " permanently and download its snapshot?"
+                    : "Confirm paper action · " +
+                      c.action +
+                      " · " +
+                      (c.domain || "portfolio") +
+                      (c.cents ? " · " + money(c.cents) : ""),
       )
     )
       return;
@@ -361,6 +375,14 @@ $("workspace").onclick = (e) => {
   if (act === "pause")
     c.stopped = data.domains.find((d) => d.name === id).status === "active";
   if (act === "sync") c = { action: act };
+  if (["teamStep", "teamCancel", "teamAccept", "teamReject"].includes(act)) {
+    const m = data.missions.find((x) => x.id === Number(id));
+    c = { action: act, domain: m.domain, task: m.id };
+    if (act === "teamAccept" || act === "teamReject") {
+      c.action = "teamDecision";
+      c.key = act === "teamAccept" ? "accept" : "reject";
+    }
+  }
   if (act === "download") return downloadDraft(id);
   if (act === "rollback")
     c = {
@@ -542,4 +564,131 @@ function downloadDraft(name) {
   link.download = name + "-draft.html";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+
+function teamOffice() {
+  const f = data.features,
+    missions = data.missions || [],
+    jobs = data.teamJobs || [];
+  return (
+    "<p>OpenRouter · " +
+    escapeHTML(f.routerModel) +
+    " · " +
+    (f.openrouter ? "Connected in configuration" : "Not configured") +
+    " · " +
+    (f.teamAuto ? "Hourly automatic steps" : "Manual steps") +
+    "</p>" +
+    "<h2>Ask the portfolio manager</h2>" +
+    (f.openrouter
+      ? form(
+          "teamStart",
+          domain() + field("Objective", "text", "text", 'maxlength="500"'),
+          "Brief team",
+        )
+      : "<p>Configure the server-side OpenRouter key and enable the provider to start. No API key is entered here.</p>") +
+    "<h2>Needs you</h2>" +
+    (missions
+      .filter((m) => m.status === "review")
+      .map((m) => {
+        const summary = jobs.find(
+          (j) => j.mission === m.id && j.phase === "synthesize",
+        );
+        return (
+          "<article><strong>" +
+          escapeHTML(m.domain) +
+          " · " +
+          escapeHTML(m.objective) +
+          "</strong><pre>" +
+          escapeHTML(JSON.stringify(JSON.parse(summary.report), null, 2)) +
+          "</pre>" +
+          button("Accept report", "teamAccept", m.id) +
+          button("Reject report", "teamReject", m.id) +
+          "</article>"
+        );
+      })
+      .join("") || "<p>No reports awaiting review.</p>") +
+    '<h2>Agent team</h2><div class="team-grid">' +
+    Object.entries(data.roles)
+      .map(([role, scope]) => {
+        const assigned = jobs.filter((j) => j.role === role),
+          notes = (data.agentNotes || []).filter((x) => x.role === role);
+        return (
+          "<article><strong>" +
+          escapeHTML(role) +
+          "</strong><p>" +
+          escapeHTML(scope) +
+          "</p><small>" +
+          (data.stops[role]
+            ? "Paused"
+            : assigned.some((j) => j.status === "running")
+              ? "Working"
+              : assigned.some((j) => j.status === "queued")
+                ? "Queued"
+                : "Idle") +
+          " · " +
+          notes.length +
+          " notes</small><details><summary>Workspace notes</summary>" +
+          notes
+            .map(
+              (n) =>
+                "<p>" +
+                escapeHTML(n.domain) +
+                " · " +
+                escapeHTML(n.note) +
+                "</p>",
+            )
+            .join("") +
+          "</details></article>"
+        );
+      })
+      .join("") +
+    "</div><h2>Task board</h2>" +
+    missions
+      .map(
+        (m) =>
+          "<article><small>" +
+          escapeHTML(m.status) +
+          " · " +
+          escapeHTML(m.domain) +
+          " · " +
+          m.calls +
+          "/6 calls</small><h3>" +
+          escapeHTML(m.objective) +
+          "</h3>" +
+          (["queued", "running", "blocked"].includes(m.status)
+            ? button("Run next agent", "teamStep", m.id) +
+              button("Cancel mission", "teamCancel", m.id)
+            : m.status === "review"
+              ? button("Cancel mission", "teamCancel", m.id)
+              : "") +
+          jobs
+            .filter((j) => j.mission === m.id)
+            .sort((a, b) => a.id - b.id)
+            .map(
+              (j) =>
+                "<details><summary>" +
+                escapeHTML(j.role) +
+                " · " +
+                escapeHTML(j.phase) +
+                " · " +
+                escapeHTML(j.status) +
+                "</summary><p>" +
+                escapeHTML(j.question) +
+                "</p><small>" +
+                escapeHTML(j.model || "") +
+                " " +
+                escapeHTML(j.usage || "") +
+                "</small><pre>" +
+                escapeHTML(
+                  j.report
+                    ? JSON.stringify(JSON.parse(j.report), null, 2)
+                    : "Pending",
+                ) +
+                "</pre></details>",
+            )
+            .join("") +
+          "</article>",
+      )
+      .join("")
+  );
 }

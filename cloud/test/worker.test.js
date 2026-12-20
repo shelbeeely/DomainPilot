@@ -15,19 +15,27 @@ const owner = "a".repeat(40),
   domain = "studio.example";
 const fixture = (name) =>
   JSON.parse(readFileSync("../" + name + ".json", "utf8"));
-async function setup(t) {
+async function setup(t, overrides = {}) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       workers: [
         {
           name: "pilot",
-          modules: ["worker.js", "providers.js", "schema.js"].map((path) => ({
+          modules: [
+            "worker.js",
+            "providers.js",
+            "schema.js",
+            "openrouter.js",
+            "team.js",
+          ].map((path) => ({
             path,
             type: "ESModule",
           })),
           compatibilityDate: "2026-12-01",
+          compatibilityFlags: ["fetch_redirect_error"],
           durableObjects: { BOOK: { className: "Portfolio", useSQLite: true } },
           bindings: { DP_OWNER: owner, DP_VIEWER: viewer },
+          ...overrides,
         },
       ],
     }),
@@ -229,4 +237,137 @@ test("public research sends only the requested query and team requests stay boun
   await post("reviewTeam", { task: 1 });
   await post("reviewTeam", { task: 1 }, 400);
   assert.equal((await call()).tasks.filter((t) => t.parent === 1).length, 4);
+});
+
+test("manager routes independent agents, consolidates and awaits owner decision", async (t) => {
+  let calls = 0;
+  const { post, call, seed } = await setup(t, {
+    bindings: {
+      DP_OWNER: owner,
+      DP_VIEWER: viewer,
+      ENABLE_OPENROUTER: "on",
+      OPENROUTER_API_KEY: "fake",
+      OPENROUTER_MODEL: "openrouter/free",
+    },
+    outboundService: async (request) => {
+      assert.equal(new URL(request.url).origin, "https://openrouter.ai");
+      assert.equal(request.headers.get("Authorization"), "Bearer fake");
+      const body = await request.json();
+      assert.equal(body.tools, undefined);
+      assert.equal(body.provider.max_price.prompt, 0);
+      const input = JSON.parse(body.messages[1].content);
+      assert.equal(input.domain.name, domain);
+      const output =
+        calls++ === 0
+          ? {
+              assignments: [
+                { role: "Domain Researcher", question: "contrast" },
+                { role: "Compliance Auditor", question: "claims" },
+              ],
+            }
+          : {
+              summary: "Review only",
+              evidence: input.evidence.map((e) => e.id).slice(0, 1),
+              assumptions: [],
+              recommendation: "Validate with owner",
+              risk_level: "low",
+              next_actions: ["Check evidence"],
+            };
+      return Response.json({
+        model: "test/free",
+        choices: [
+          {
+            finish_reason: "stop",
+            message: { content: JSON.stringify(output) },
+          },
+        ],
+        usage: { prompt_tokens: 123, completion_tokens: 9, cost: 0 },
+      });
+    },
+  });
+  await seed();
+  await post("teamStart", { text: "research", confirm: false }, 400);
+  const { mission } = await post("teamStart", {
+    text: "research",
+    confirm: true,
+  });
+  await post("teamStart", { text: "duplicate", confirm: true }, 400);
+  for (let i = 0; i < 4; i++)
+    await post("teamStep", { task: mission, confirm: true });
+  const state = await call();
+  assert.equal(calls, 4);
+  assert.equal(state.missions[0].status, "review");
+  assert.equal(state.agentNotes.length, 2);
+  assert.equal(state.teamJobs.length, 4);
+  assert.equal(state.treasury.cash, 0);
+  assert.ok(state.teamJobs.every((j) => j.status === "succeeded"));
+  await post("teamStep", { task: mission, confirm: true }, 400);
+  await post("teamDecision", { task: mission, key: "accept", confirm: true });
+  assert.equal((await call()).missions[0].status, "accepted");
+});
+
+test("OpenRouter rejects unsafe model config, invalid plans and hallucinated evidence", async () => {
+  const { complete, modelFor } = await import("../openrouter.js");
+  const { validatePlan, validateReport } = await import("../team.js");
+  assert.throws(() => modelFor({ OPENROUTER_MODEL: "openai/gpt-5" }));
+  assert.throws(() =>
+    validatePlan(
+      { assignments: [{ role: "DNS Editor", question: "change" }] },
+      ["Compliance Auditor"],
+    ),
+  );
+  assert.throws(() => validateReport({ evidence: [999] }, [1]));
+  await assert.rejects(() =>
+    complete(
+      { ENABLE_OPENROUTER: "on", OPENROUTER_API_KEY: "fake" },
+      "test",
+      {},
+      async () =>
+        Response.json({
+          choices: [{ finish_reason: "length", message: { content: "{}" } }],
+        }),
+    ),
+  );
+});
+
+test("manager cancellation and unexpected provider cost cannot cause a second call", async (t) => {
+  let calls = 0;
+  const { post, call, seed } = await setup(t, {
+    bindings: {
+      DP_OWNER: owner,
+      DP_VIEWER: viewer,
+      ENABLE_OPENROUTER: "on",
+      OPENROUTER_API_KEY: "fake",
+    },
+    outboundService: async () => {
+      calls++;
+      return Response.json({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                assignments: [{ role: "Domain Researcher", question: "test" }],
+              }),
+            },
+          },
+        ],
+        usage: { cost: 0.01 },
+      });
+    },
+  });
+  await seed();
+  const { mission } = await post("teamStart", { text: "test", confirm: true });
+  await post("teamStep", { task: mission, confirm: true });
+  const state = await call();
+  assert.equal(state.missions[0].status, "failed");
+  assert.equal(state.stops.api, 1);
+  assert.equal(state.treasury.cash, 0);
+  await post("teamStep", { task: mission, confirm: true }, 400);
+  assert.equal(calls, 1);
+  await post("stop", { key: "api", stopped: false });
+  const next = await post("teamStart", { text: "another", confirm: true });
+  await post("teamCancel", { task: next.mission, confirm: true });
+  await post("teamStep", { task: next.mission, confirm: true }, 400);
+  assert.equal(calls, 1);
 });

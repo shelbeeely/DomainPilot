@@ -6,4 +6,5 @@ The primary implementation is cloud/worker.js. Authentication happens before Dur
 
 Run both suites and a Worker dry run. Never infer that a passing mock test establishes account access. Do not use live DNS writes, payment connections, registrar changes or implicit deployments. No existing domain should route to the console. Update PROGRESS.md with evidence in each PR.
 
+See [Agent office](AGENT_OFFICE.md) for schema version 2, team task execution and OpenRouter configuration.
 Next priorities are authentication hardening, restore testing, scoped read-only account verification after approval and stronger source comparison. Replace deprecated httpx compatibility in the Python test harness before removal.

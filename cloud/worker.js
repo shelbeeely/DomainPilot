@@ -1,4 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
+import * as team from "./team.js";
+import { enabled as routerEnabled, modelFor } from "./openrouter.js";
 import { schema, roles } from "./schema.js";
 import {
   requireThat as check,
@@ -120,6 +122,8 @@ export default {
   },
   async scheduled(_, env) {
     if (env.AUTO_RUN === "on") await env.BOOK.getByName("portfolio-v1").tick();
+    if (env.TEAM_AUTO === "on")
+      await env.BOOK.getByName("portfolio-v1").teamTick();
   },
 };
 
@@ -129,6 +133,10 @@ export class Portfolio extends DurableObject {
     this.db = ctx.storage.sql;
     if (!this.one("SELECT name FROM sqlite_master WHERE name='version'"))
       ctx.storage.transactionSync(() => this.db.exec(schema).toArray());
+    if (this.one("SELECT id FROM version").id === 1)
+      ctx.storage.transactionSync(() =>
+        this.db.exec(team.teamMigration).toArray(),
+      );
   }
   rows(query, ...values) {
     return this.db.exec(query, ...values).toArray();
@@ -211,7 +219,19 @@ export class Portfolio extends DurableObject {
       strategies: read("strategies"),
       experiments: read("experiments"),
       audit: this.rows("SELECT * FROM audit ORDER BY id DESC LIMIT 100"),
+      missions: read("missions"),
+      teamJobs: read("team_jobs"),
+      agentNotes: read("agent_notes"),
       features: {
+        openrouter: routerEnabled(this.env),
+        teamAuto: this.env.TEAM_AUTO === "on",
+        routerModel: (() => {
+          try {
+            return modelFor(this.env);
+          } catch {
+            return "invalid configuration";
+          }
+        })(),
         zones: !!this.env.CF_ZONE_READ,
         analytics: !!this.env.CF_ANALYTICS_READ,
         ai: !!this.env.AI && this.env.ENABLE_AI === "on",
@@ -250,10 +270,25 @@ export class Portfolio extends DurableObject {
         "SELECT * FROM " + table + " WHERE domain=?",
         name,
       );
+    result.missions = this.rows("SELECT * FROM missions WHERE domain=?", name);
+    result.teamJobs = this.rows(
+      "SELECT j.* FROM team_jobs j JOIN missions m ON j.mission=m.id WHERE m.domain=?",
+      name,
+    );
+    result.agentNotes = this.rows(
+      "SELECT * FROM agent_notes WHERE domain=?",
+      name,
+    );
     return result;
   }
   async submit(c) {
     try {
+      if (c.action === "teamStep") {
+        check(c.confirm === true, "Confirm metered agent step");
+        return {
+          result: await team.step(this, integer(c.task), nameOf(c.domain)),
+        };
+      }
       let external;
       if (
         ["sync", "traffic", "retrieve", "analyze", "repositories"].includes(
@@ -334,6 +369,26 @@ export class Portfolio extends DurableObject {
     );
     check(t, "Unknown task");
     return t;
+  }
+  async teamTick() {
+    if (
+      this.env.TEAM_AUTO !== "on" ||
+      !routerEnabled(this.env) ||
+      this.stopped("global") ||
+      this.stopped("api") ||
+      this.stopped("Portfolio Manager")
+    )
+      return;
+    const m = this.one(
+      "SELECT m.* FROM missions m JOIN domains d ON m.domain=d.name WHERE m.status IN ('queued','running') AND m.deadline>? AND d.status='active' ORDER BY m.id LIMIT 1",
+      now(),
+    );
+    if (m)
+      try {
+        await team.step(this, m.id, m.domain);
+      } catch {
+        this.audit("team scheduler blocked", m.id, "scheduler");
+      }
   }
   tick() {
     if (this.env.AUTO_RUN !== "on" || this.stopped("global")) return;
@@ -447,6 +502,7 @@ export class Portfolio extends DurableObject {
         "UPDATE experiments SET state='stopped' WHERE domain=? AND state='active'",
         n,
       );
+      team.cancelDomain(this, n);
       const data = this.snapshot(n);
       this.rows("INSERT INTO snapshots VALUES(?,?)", n, JSON.stringify(data));
       this.audit(a, n);
@@ -472,7 +528,10 @@ export class Portfolio extends DurableObject {
       );
       return this.audit(a, [n, c.due, c.cents, c.ref]);
     }
+    if (a === "teamCancel" || a === "teamDecision")
+      return team.close(this, c, n);
     this.active(n);
+    if (a === "teamStart") return team.start(this, c, n);
     if (a === "reviewTeam") {
       const lead = this.task(n, c.task);
       check(

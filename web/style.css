@@ -210,3 +210,14 @@ form[data-act="strategy"] label {
 form[data-act="draft"] label:last-of-type {
   flex-basis: 100%;
 }
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+}
+.team-grid article {
+  margin: 0;
+}
+.team-grid p {
+  font-size: 0.9rem;
+}
