@@ -11,6 +11,7 @@ CREATE INDEX ai_reservations_day ON ai_reservations(day);
 UPDATE version SET id=3;
 `;
 const rates = Object.freeze({
+ "@cf/meta/llama-3.3-70b-instruct-fp8-fast": [26668,204805],
  "@cf/cloudflare/clef-flash": [3455,0],
  "@cf/cloudflare/clef-omni": [13636,0],
  "@cf/cloudflare/clef-2": [21818,0],
