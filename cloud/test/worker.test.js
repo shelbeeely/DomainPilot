@@ -27,6 +27,7 @@ async function setup(t, overrides = {}) {
             "schema.js",
             "openrouter.js",
             "team.js",
+            "request-body.js",
           ].map((path) => ({
             path,
             type: "ESModule",
