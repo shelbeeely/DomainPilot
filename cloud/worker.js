@@ -1,3 +1,4 @@
+import { resourceMigration, resourceState } from "./resources.js";
 import { DurableObject } from "cloudflare:workers";
 import * as team from "./team.js";
 import { enabled as routerEnabled, modelFor } from "./openrouter.js";
@@ -137,6 +138,8 @@ export class Portfolio extends DurableObject {
       ctx.storage.transactionSync(() =>
         this.db.exec(team.teamMigration).toArray(),
       );
+    if (this.one("SELECT id FROM version").id === 2)
+      ctx.storage.transactionSync(() => this.db.exec(resourceMigration).toArray());
   }
   rows(query, ...values) {
     return this.db.exec(query, ...values).toArray();
@@ -211,6 +214,7 @@ export class Portfolio extends DurableObject {
       inventory: read("inventory", "name"),
       stops: Object.fromEntries(read("stops").map((r) => [r.key, r.stopped])),
       treasury: this.treasury(),
+      ai_resources: resourceState(this),
       journal: read("journal"),
       tasks: read("tasks"),
       evidence: read("evidence"),
