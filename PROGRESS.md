@@ -79,3 +79,10 @@ Verification commands are in [Cloudflare setup](CLOUDFLARE.md). The Worker tests
 - [ ] Model benchmark, Clef adapter, resource-aware scheduler and quota dashboard
 
 - [ ] Guarded Workers AI research and text-only Clef Flash/2 evidence adapter implemented; four tests in `cloud/test/inference.test.js` pending CI. Clef not yet exposed to agent jobs. Requires explicit free-plan confirmation; no account-wide enforcement.
+
+## Traction-first business viability
+
+- [ ] Doctrine and cloud agent prompt/role guidance added; verify CI and model behavior ([BUSINESS_VIABILITY.md](BUSINESS_VIABILITY.md)).
+- [ ] Evidence-linked viability review, separate technical and business assessments, test criteria and owner-approved production gates.
+- [ ] Distribution, acquisition, activation, retention where applicable, and contribution measurements with sample quality and pivot/stop decisions.
+- [ ] Offline Python parity and dashboard review UI; tests for clone without demand, viable one-off utility, and inconclusive experiments.
